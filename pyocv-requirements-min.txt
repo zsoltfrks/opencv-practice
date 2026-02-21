@@ -1,0 +1,5 @@
+opencv-contrib-python==4.13.0.90
+numpy
+scipy
+matplotlib
+jupyter
