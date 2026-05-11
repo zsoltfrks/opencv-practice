@@ -1,33 +1,45 @@
 import cv2
 import numpy as np
 
-# 1. Szurkearnvalatos beolvasas
-img_gray = cv2.imread("car_numberplate_dirty_01.png", cv2.IMREAD_GRAYSCALE)
+#https://www.inf.u-szeged.hu/~tanacs/kepreg/globlis_kszbls_s_vgs.html 
 
-# 2. Medianszures
-img_median = cv2.medianBlur(img_gray, 21)
+image = cv2.imread("shapes_10.jpg", cv2.IMREAD_COLOR)
+#image = cv2.imread("shapes_11.jpg", cv2.IMREAD_COLOR)
+#image = cv2.imread("shapes_12.jpg", cv2.IMREAD_COLOR)
+#image = cv2.imread("shapes_13.jpg", cv2.IMREAD_COLOR)
+#image = cv2.imread("shapes_14.jpg", cv2.IMREAD_COLOR)
 
-# 3. Kuszoboles
-_, img_thresh = cv2.threshold(img_gray, 127, 255, cv2.THRESH_BINARY_INV)
+gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
 
-# 4. Morfologiai szures
-kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15))
-img_morph = cv2.morphologyEx(img_thresh, cv2.MORPH_OPEN, kernel, iterations=1)
+# Globalis kuszoboles
+mask = cv2.threshold(cv2.GaussianBlur(gray, (5, 5), 0), 160, 255, cv2.THRESH_BINARY_INV)[1]
 
-# 5. Abszolut kulonbseg
-img_diff = cv2.absdiff(img_morph, img_thresh)
+contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
 
-# 6. Eredmenykep 
-img_result = img_gray.copy()
-mask = img_diff > 0
-img_result[mask] = img_median[mask]
+selected = np.zeros_like(mask)
+result = image.copy()
 
-cv2.imshow("img_gray", img_gray)
-cv2.imshow("img_median", img_median)
-cv2.imshow("img_thresh", img_thresh)
-cv2.imshow("img_morph", img_morph)
-cv2.imshow("img_diff", img_diff)
-cv2.imshow("img_result", img_result)
+# Korszeru komponensek megtartasa.
+for contour in contours:
+	area = cv2.contourArea(contour)
+	perimeter = cv2.arcLength(contour, True)
+	if perimeter == 0:
+		continue
+
+	circularity = 4 * np.pi * area / (perimeter * perimeter)
+	if area >= 3000 and circularity >= 0.75:
+		cv2.drawContours(selected, [contour], -1, 255, -1)
+		cv2.drawContours(result, [contour], -1, (0, 255, 255), 3)
+
+cv2.imwrite("output_szurke.png", gray)
+cv2.imwrite("output_szegmentalt.png", mask)
+cv2.imwrite("output_kivalasztott.png", selected)
+cv2.imwrite("output_eredmeny.png", result)
+
+cv2.imshow("Szurke", gray)
+cv2.imshow("Szegmentalt", mask)
+cv2.imshow("Komponensek", selected)
+cv2.imshow("Eredmeny", result)
 
 cv2.waitKey(0)
 cv2.destroyAllWindows()
