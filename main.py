@@ -4,15 +4,13 @@ import numpy as np
 #https://www.inf.u-szeged.hu/~tanacs/kepreg/globlis_kszbls_s_vgs.html 
 
 image = cv2.imread("shapes_10.jpg", cv2.IMREAD_COLOR)
-#image = cv2.imread("shapes_11.jpg", cv2.IMREAD_COLOR)
-#image = cv2.imread("shapes_12.jpg", cv2.IMREAD_COLOR)
-#image = cv2.imread("shapes_13.jpg", cv2.IMREAD_COLOR)
-#image = cv2.imread("shapes_14.jpg", cv2.IMREAD_COLOR)
 
 gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
 
 # Globalis kuszoboles
-mask = cv2.threshold(cv2.GaussianBlur(gray, (5, 5), 0), 160, 255, cv2.THRESH_BINARY_INV)[1]
+# KISERLETEZES: 160 tresh ertekkel kapunk helyes eredmenyt. (150-el is mukodik, de 160-nal szebb eredmenyt kapunk - 160 felett hibas korvonalak rajzolodnak ki.)
+tresh = 160
+mask = cv2.threshold(cv2.GaussianBlur(gray, (5, 5), 0), tresh, 255, cv2.THRESH_BINARY_INV)[1]
 
 contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
 
@@ -27,7 +25,7 @@ for contour in contours:
 		continue
 
 	circularity = 4 * np.pi * area / (perimeter * perimeter)
-	if area >= 3000 and circularity >= 0.75:
+	if area >= 3000 and circularity >= 0.77:
 		cv2.drawContours(selected, [contour], -1, 255, -1)
 		cv2.drawContours(result, [contour], -1, (0, 255, 255), 3)
 
